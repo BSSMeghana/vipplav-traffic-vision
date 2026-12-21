@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from traffic_vision.core import COCO_VEHICLE_CLASSES
+from traffic_vision.geometry import BoundingBox
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +16,7 @@ class TrackedDetection:
     track_id: int
     class_id: int
     confidence: float
+    bounding_box: BoundingBox | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +57,8 @@ def extract_tracked_detections(result: Any) -> list[TrackedDetection]:
     track_ids = _tensor_values(boxes.id, as_integers=True)
     class_ids = _tensor_values(boxes.cls, as_integers=True)
     confidences = _tensor_values(boxes.conf, as_integers=False)
-    if not len(track_ids) == len(class_ids) == len(confidences):
+    coordinates = _tensor_values(boxes.xyxy, as_integers=False)
+    if not len(track_ids) == len(class_ids) == len(confidences) == len(coordinates):
         raise ValueError("Ultralytics box fields have different lengths")
 
     return [
@@ -63,9 +66,10 @@ def extract_tracked_detections(result: Any) -> list[TrackedDetection]:
             track_id=int(track_id),
             class_id=int(class_id),
             confidence=float(confidence),
+            bounding_box=BoundingBox(*map(float, box_coordinates)),
         )
-        for track_id, class_id, confidence in zip(
-            track_ids, class_ids, confidences, strict=True
+        for track_id, class_id, confidence, box_coordinates in zip(
+            track_ids, class_ids, confidences, coordinates, strict=True
         )
     ]
 

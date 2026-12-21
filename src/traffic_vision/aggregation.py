@@ -5,12 +5,14 @@ from math import isfinite
 
 from traffic_vision.core import coco_vehicle_class, frame_to_seconds
 from traffic_vision.models import VehicleClass, VehicleResult
+from traffic_vision.plate import PlateReading, choose_plate_text
 
 
 @dataclass(slots=True)
 class _TrackState:
     first_frame_index: int
     class_scores: dict[VehicleClass, float] = field(default_factory=dict)
+    plate_readings: list[PlateReading] = field(default_factory=list)
 
     def observe_class(self, vehicle_class: VehicleClass, confidence: float) -> None:
         current_score = self.class_scores.get(vehicle_class, 0.0)
@@ -18,6 +20,9 @@ class _TrackState:
 
     def most_likely_class(self) -> VehicleClass:
         return max(self.class_scores, key=self.class_scores.__getitem__)
+
+    def observe_plate(self, text: str, confidence: float) -> None:
+        self.plate_readings.append(PlateReading(text, confidence))
 
 
 class TrackAggregator:
@@ -48,12 +53,23 @@ class TrackAggregator:
             state.first_frame_index = min(state.first_frame_index, frame_index)
         state.observe_class(vehicle_class, confidence)
 
+    def add_plate_reading(
+        self, *, track_id: int, text: str, confidence: float
+    ) -> None:
+        """Attach one OCR observation to an existing vehicle track."""
+        try:
+            state = self._tracks[track_id]
+        except KeyError as error:
+            message = f"unknown track ID for plate reading: {track_id}"
+            raise ValueError(message) from error
+        state.observe_plate(text, confidence)
+
     def results(self, *, fps: float) -> list[VehicleResult]:
         """Return one result per track, ordered by first appearance."""
         results = [
             VehicleResult(
                 vehicle_class=state.most_likely_class(),
-                plate_text="",
+                plate_text=choose_plate_text(state.plate_readings),
                 first_seen_seconds=frame_to_seconds(state.first_frame_index, fps),
             )
             for state in self._tracks.values()

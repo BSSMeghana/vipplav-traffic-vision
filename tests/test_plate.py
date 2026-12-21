@@ -35,6 +35,21 @@ def test_consensus_returns_empty_text_without_reliable_candidate() -> None:
     assert choose_plate_text(readings, minimum_confidence=0.40) == ""
 
 
+@pytest.mark.parametrize(
+    ("minimum_confidence", "minimum_length"),
+    [(-0.1, 4), (1.1, 4), (0.4, 0)],
+)
+def test_consensus_rejects_invalid_thresholds(
+    minimum_confidence: float, minimum_length: int
+) -> None:
+    with pytest.raises(ValueError):
+        choose_plate_text(
+            [],
+            minimum_confidence=minimum_confidence,
+            minimum_length=minimum_length,
+        )
+
+
 @pytest.mark.parametrize("confidence", [-0.1, 1.1, math.nan])
 def test_plate_reading_rejects_invalid_confidence(confidence: float) -> None:
     with pytest.raises(ValueError, match="confidence"):
@@ -66,6 +81,15 @@ def test_rejects_plate_without_sufficient_vehicle_containment() -> None:
     plate = BoundingBox(90, 80, 140, 110)
 
     assert select_vehicle_for_plate(plate, vehicles) is None
+
+
+def test_plate_association_rejects_invalid_containment_threshold() -> None:
+    with pytest.raises(ValueError, match="minimum_containment"):
+        select_vehicle_for_plate(
+            BoundingBox(0, 0, 10, 10),
+            {},
+            minimum_containment=1.1,
+        )
 
 
 @pytest.mark.parametrize(
