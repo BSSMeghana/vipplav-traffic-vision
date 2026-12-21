@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "Vehicle counting and number-plate OCR for traffic video"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "opencv-python>=4.10,<5.0",
+    "ultralytics==8.4.250",
+]
 
 [project.optional-dependencies]
 dev = [

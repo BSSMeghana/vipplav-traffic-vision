@@ -1,15 +1,18 @@
 import csv
+import sys
 from collections.abc import Iterable
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from traffic_vision.pipeline import (
     PipelineSummary,
     VideoMetadataError,
+    probe_video_fps,
     process_video,
 )
-from traffic_vision.tracking import TrackerConfig, TrackedDetection
+from traffic_vision.tracking import TrackedDetection, TrackerConfig
 
 
 class FakeTracker:
@@ -116,4 +119,50 @@ def test_rejects_invalid_video_fps(tmp_path: Path, fps: float) -> None:
             tracker=FakeTracker([]),
             fps_probe=lambda _: fps,
         )
+
+
+class FakeCapture:
+    def __init__(self, *, opened: bool, fps: float) -> None:
+        self.opened = opened
+        self.fps = fps
+        self.released = False
+
+    def isOpened(self) -> bool:  # noqa: N802 - mirrors OpenCV's public API
+        return self.opened
+
+    def get(self, _: int) -> float:
+        return self.fps
+
+    def release(self) -> None:
+        self.released = True
+
+
+def test_probes_fps_and_releases_video_capture(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capture = FakeCapture(opened=True, fps=29.97)
+    fake_cv2 = SimpleNamespace(
+        VideoCapture=lambda _: capture,
+        CAP_PROP_FPS=5,
+    )
+    monkeypatch.setitem(sys.modules, "cv2", fake_cv2)
+
+    assert probe_video_fps(Path("video.mp4")) == 29.97
+    assert capture.released is True
+
+
+def test_video_probe_releases_capture_when_video_cannot_open(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capture = FakeCapture(opened=False, fps=0.0)
+    fake_cv2 = SimpleNamespace(
+        VideoCapture=lambda _: capture,
+        CAP_PROP_FPS=5,
+    )
+    monkeypatch.setitem(sys.modules, "cv2", fake_cv2)
+
+    with pytest.raises(VideoMetadataError, match="could not open"):
+        probe_video_fps(Path("broken.mp4"))
+
+    assert capture.released is True
 

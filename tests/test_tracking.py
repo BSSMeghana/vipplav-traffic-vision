@@ -1,10 +1,12 @@
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 
 from traffic_vision.tracking import (
-    TrackerConfig,
     TrackedDetection,
+    TrackerConfig,
+    UltralyticsByteTracker,
     extract_tracked_detections,
 )
 
@@ -84,4 +86,53 @@ def test_rejects_misaligned_ultralytics_box_fields() -> None:
 def test_tracker_config_rejects_invalid_confidence(confidence: float) -> None:
     with pytest.raises(ValueError, match="confidence"):
         TrackerConfig(confidence=confidence)
+
+
+class FakeModel:
+    def __init__(self, results: list[FakeResult]) -> None:
+        self.results = results
+        self.arguments: dict[str, object] | None = None
+
+    def track(self, **arguments: object) -> list[FakeResult]:
+        self.arguments = arguments
+        return self.results
+
+
+def test_ultralytics_adapter_streams_bytetrack_results() -> None:
+    result = FakeResult(
+        boxes=FakeBoxes(
+            id=FakeTensor([21]),
+            cls=FakeTensor([3]),
+            conf=FakeTensor([0.76]),
+        )
+    )
+    model = FakeModel([result])
+    tracker = object.__new__(UltralyticsByteTracker)
+    tracker._model = model
+    config = TrackerConfig(confidence=0.4, device="cpu")
+
+    frames = list(tracker.track(Path("traffic.mp4"), config))
+
+    assert frames == [
+        [TrackedDetection(track_id=21, class_id=3, confidence=0.76)]
+    ]
+    assert model.arguments == {
+        "source": "traffic.mp4",
+        "stream": True,
+        "tracker": "bytetrack.yaml",
+        "classes": [2, 3, 5, 7],
+        "conf": 0.4,
+        "verbose": False,
+        "device": "cpu",
+    }
+
+
+def test_ultralytics_adapter_leaves_device_for_auto_selection() -> None:
+    model = FakeModel([])
+    tracker = object.__new__(UltralyticsByteTracker)
+    tracker._model = model
+
+    assert list(tracker.track(Path("traffic.mp4"), TrackerConfig())) == []
+    assert model.arguments is not None
+    assert "device" not in model.arguments
 
