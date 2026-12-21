@@ -1,5 +1,8 @@
 import csv
+import math
 from pathlib import Path
+
+import pytest
 
 from traffic_vision.models import VehicleResult
 from traffic_vision.output import RESULT_COLUMNS, write_results_csv
@@ -45,4 +48,15 @@ def test_empty_results_still_write_header(tmp_path: Path) -> None:
     assert output_path.read_text(encoding="utf-8") == (
         "vehicle_class,plate_text,first_seen_seconds\n"
     )
+
+
+def test_vehicle_result_rejects_unsupported_class() -> None:
+    with pytest.raises(ValueError, match="unsupported vehicle class"):
+        VehicleResult("bicycle", "", 0.0)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("seconds", [-0.1, math.inf, math.nan])
+def test_vehicle_result_rejects_invalid_first_seen_time(seconds: float) -> None:
+    with pytest.raises(ValueError, match="first_seen_seconds"):
+        VehicleResult("car", "", seconds)
 
