@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+
+# Runtime artifacts and large media
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.pt
+*.onnx
+results.csv
+outputs/
+
+# Local copy of the assessment brief
+vipplav-ai-task-brief.html
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
