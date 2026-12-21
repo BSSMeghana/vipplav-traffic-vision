@@ -1,8 +1,7 @@
 # Setup and reproduction
 
-This file will contain the exact commands used by evaluators in a fresh Google
-Colab session. Commands are intentionally marked as pending until their pinned
-dependencies and model downloads have been verified in both Kaggle and Colab.
+These commands install and run the vehicle detection and tracking stage. The
+number-plate stage will be added without changing the public command.
 
 ## Target environment
 
@@ -12,21 +11,73 @@ dependencies and model downloads have been verified in both Kaggle and Colab.
 - No mounted Google Drive
 - Internet access during dependency and public-weight installation
 
-## Planned pipeline command
+## Fresh Google Colab
+
+Enable a T4 GPU under **Runtime → Change runtime type**, then run:
 
 ```bash
+git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+cd YOUR_REPOSITORY
+python -m pip install -e .
 python run_pipeline.py --input /content/input.mp4 --output /content/results.csv
 ```
 
-The required output for this example will be written to
-`/content/results.csv`.
+Replace the repository URL after the GitHub repository is created. Upload the
+input video to `/content/input.mp4`, or pass its actual path through `--input`.
 
-## Verification commands
+The required output from this example is `/content/results.csv`.
+
+## Kaggle
+
+Create a GPU notebook, add a licensed traffic-video dataset, and run:
 
 ```bash
-pytest
+git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+cd YOUR_REPOSITORY
+python -m pip install -e .
+python run_pipeline.py \
+  --input /kaggle/input/YOUR_DATASET/video.mp4 \
+  --output /kaggle/working/results.csv
 ```
 
-Installation and evaluation commands will be added after the first working
-vertical slice is validated.
+Kaggle input datasets are read-only. Write results beneath `/kaggle/working`.
+
+## Pipeline options
+
+```bash
+python run_pipeline.py \
+  --input INPUT_VIDEO \
+  --output results.csv \
+  --model yolo26n.pt \
+  --confidence 0.25 \
+  --device 0
+```
+
+Omit `--device` to let Ultralytics choose the available GPU or CPU. The first
+run downloads `yolo26n.pt`; no API key is required.
+
+## Development and verification
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+pytest --cov=traffic_vision --cov-report=term-missing
+ruff check src tests run_pipeline.py
+```
+
+The unit suite mocks ML and video dependencies, so it does not download weights
+or require a GPU. A real-video Kaggle smoke test is still required before final
+submission.
+
+## Output contract
+
+The file passed to `--output` is created with exactly these columns:
+
+```text
+vehicle_class,plate_text,first_seen_seconds
+```
+
+At the current stage, `plate_text` is empty. The file still contains its header
+when no supported vehicles are tracked.
 

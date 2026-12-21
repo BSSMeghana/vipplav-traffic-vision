@@ -73,8 +73,9 @@ The implementation may be developed and evaluated in Kaggle, but it must also:
 - Evaluation: pandas and scikit-learn where useful.
 - Unit tests: pytest.
 
-Exact models and versions will be locked only after a small compatibility and
-quality check in Kaggle.
+The vehicle baseline is currently locked to `yolo26n.pt`, Ultralytics 8.4.250,
+and `bytetrack.yaml`. It still requires a real-video Kaggle and Colab smoke test
+before final submission.
 
 ## Evaluation targets
 

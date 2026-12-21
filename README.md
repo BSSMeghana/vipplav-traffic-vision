@@ -1,8 +1,8 @@
 # Traffic Vision Pipeline
 
 A reproducible computer-vision pipeline that detects and tracks vehicles in a
-traffic video, reads visible number plates, and writes one row per unique
-vehicle to `results.csv`.
+traffic video and writes one row per unique vehicle to `results.csv`. Vehicle
+tracking is implemented; number-plate reading is the next pipeline stage.
 
 ## Required output
 
@@ -14,20 +14,32 @@ motorcycle,,1.7
 
 Supported classes are `car`, `motorcycle`, `bus`, and `truck`.
 
-## Project status
+## Current pipeline
 
-The scope and assumptions are recorded in [PROJECT_SCOPE.md](PROJECT_SCOPE.md).
-The implementation is being developed for Kaggle and will be verified in a
-fresh Google Colab session before submission.
+```text
+video → YOLO26n vehicle detection → ByteTrack → track aggregation → results.csv
+```
 
-## Planned command
+The detector processes only COCO IDs 2, 3, 5, and 7, corresponding to the four
+required vehicle classes. Repeated observations with the same ByteTrack ID are
+combined into one result using confidence-weighted class voting.
+
+## Run
 
 ```bash
 python run_pipeline.py --input INPUT_VIDEO --output results.csv
 ```
 
-Complete installation, execution, testing, and evaluation instructions will be
-maintained in [setup.md](setup.md).
+Useful options:
+
+```text
+--model MODEL          default: yolo26n.pt
+--confidence FLOAT     default: 0.25
+--device DEVICE        examples: 0, cpu; default: automatic selection
+```
+
+The first real run downloads the public model weights. Complete Kaggle, Colab,
+and testing commands are in [setup.md](setup.md).
 
 ## Repository layout
 
@@ -38,7 +50,13 @@ maintained in [setup.md](setup.md).
 ├── src/traffic_vision/  Reusable pipeline package
 ├── tests/               Unit and integration tests
 ├── PROJECT_SCOPE.md     Locked assumptions and non-goals
-├── run_pipeline.py      Planned command-line entry point
+├── run_pipeline.py      Command-line entry point
 └── setup.md             Reproduction instructions
 ```
+
+## Current limitation
+
+`plate_text` is intentionally empty until the plate-detection and OCR stage is
+implemented. Tracking IDs can also fragment after long occlusions, causing one
+physical vehicle to appear more than once.
 
