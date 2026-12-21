@@ -16,7 +16,7 @@ number-plate stage will be added without changing the public command.
 Enable a T4 GPU under **Runtime → Change runtime type**, then run:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+git clone https://github.com/BSSMeghana/vipplav-traffic-vision
 cd YOUR_REPOSITORY
 python -m pip install -e .
 python run_pipeline.py --input /content/input.mp4 --output /content/results.csv
