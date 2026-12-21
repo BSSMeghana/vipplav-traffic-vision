@@ -70,3 +70,20 @@ def test_rejects_invalid_observations(
             confidence=confidence,
         )
 
+
+def test_uses_consensus_plate_text_for_track_result() -> None:
+    aggregator = TrackAggregator()
+    aggregator.add(track_id=3, frame_index=0, class_id=2, confidence=0.9)
+    aggregator.add_plate_reading(track_id=3, text="KA01AB1234", confidence=0.7)
+    aggregator.add_plate_reading(track_id=3, text="KA01A81234", confidence=0.9)
+    aggregator.add_plate_reading(track_id=3, text="ka-01-ab1234", confidence=0.8)
+
+    assert aggregator.results(fps=30.0)[0].plate_text == "KA01AB1234"
+
+
+def test_rejects_plate_reading_for_unknown_track() -> None:
+    aggregator = TrackAggregator()
+
+    with pytest.raises(ValueError, match="unknown track"):
+        aggregator.add_plate_reading(track_id=99, text="ABC123", confidence=0.9)
+
