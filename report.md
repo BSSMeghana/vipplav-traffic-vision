@@ -2,10 +2,9 @@
 
 ## Summary
 
-The Kaggle notebook demonstrates a vehicle detection and tracking pipeline with
-an experimental number-plate detection and OCR stage. The repository CLI still
-contains the vehicle tracking stage only; the combined plate pipeline was run
-from Kaggle notebook cells and has not yet been integrated into the package.
+The project contains a vehicle detection and tracking CLI with an optional
+number-plate detection and OCR mode. Kaggle results demonstrate the combined
+pipeline on two development and five held-out videos.
 
 The pipeline uses YOLO26n for vehicle detection, ByteTrack for track IDs, a
 fine-tuned YOLO26n model for plate detection, and EasyOCR for attempted plate
@@ -80,8 +79,8 @@ were not compared with manual ground truth.
   track counts are not manually validated counts.
 - The plate detector was trained for one epoch only to fit the assessment
   deadline.
-- The current notebook integration is experimental and is not yet exposed by
-  the repository command-line interface.
+- The combined CLI path has been added after Kaggle experimentation and still
+  needs a fresh Colab run with the trained weights to confirm packaging.
 
 ## Reproduction
 
@@ -90,13 +89,19 @@ fixed `hwid12_video_split.csv`. The notebook outputs include per-video result
 CSVs, evaluation summary, and the trained plate detector weights. Download the
 generated `vipplav_submission_artifacts.zip` from Kaggle outputs.
 
-The existing repository CLI reproduces vehicle tracking only:
+The CLI runs vehicle tracking and can enable plate detection/OCR when supplied
+with the fine-tuned detector weights:
 
 ```bash
 python -m pip install -e .
 pytest -q
-python run_pipeline.py --input INPUT_VIDEO --output results.csv
+python run_pipeline.py \
+  --input INPUT_VIDEO \
+  --output results.csv \
+  --plate-model PATH_TO_LICENSE_PLATE_DETECTOR
 ```
 
-The Kaggle combined plate/OCR cells should be moved into the package before
-claiming that the same end-to-end behavior is available through this CLI.
+The `--output` path receives the required three-column CSV. The Kaggle trained
+weights must be available separately as described in [setup.md](setup.md). A
+fresh Colab run is still needed to confirm the complete CLI in the assessor's
+environment.

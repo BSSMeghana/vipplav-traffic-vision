@@ -18,18 +18,22 @@ Supported classes are `car`, `motorcycle`, `bus`, and `truck`.
 ## Repository CLI pipeline
 
 ```text
-video → YOLO26n vehicle detection → ByteTrack → track aggregation → results.csv
+video → YOLO26n + ByteTrack → plate detector → vehicle association → EasyOCR → results.csv
 ```
 
 The CLI detector processes only COCO IDs 2, 3, 5, and 7, corresponding to the
-four vehicle classes. Repeated observations with the same ByteTrack ID are
-combined into one result using confidence-weighted class voting. The CLI does
-not yet perform plate detection or OCR; its `plate_text` values remain empty.
+four vehicle classes. Pass `--plate-model` to enable plate detection,
+association, EasyOCR, and track-level OCR consensus. Without it, the backward
+compatible vehicle-only mode leaves `plate_text` empty. The trained plate
+weights are a separate artifact; see [setup.md](setup.md).
 
 ## Run
 
 ```bash
-python run_pipeline.py --input INPUT_VIDEO --output results.csv
+python run_pipeline.py \
+  --input INPUT_VIDEO \
+  --output results.csv \
+  --plate-model models/license_plate_detector.pt
 ```
 
 Useful options:
@@ -38,6 +42,8 @@ Useful options:
 --model MODEL          default: yolo26n.pt
 --confidence FLOAT     default: 0.25
 --device DEVICE        examples: 0, cpu; default: automatic selection
+--plate-model PATH     enable plate detection and OCR
+--plate-stride INTEGER run plate detection every N frames; default: 3
 ```
 
 The first real run downloads the public model weights. Complete Kaggle, Colab,
@@ -59,13 +65,11 @@ and testing commands are in [setup.md](setup.md).
 
 ## Kaggle experiment and limitations
 
-The Kaggle notebook trained a plate detector for one epoch and ran plate
-detection plus EasyOCR on two development and five held-out HWID12 videos. The
-detector reached validation mAP50 0.944 on the plate image dataset, while only
-two non-empty OCR strings were produced across the five evaluation videos.
-Those strings were not manually verified. Tracking IDs can fragment after
-occlusion, and model counts have not been compared with manual ground truth.
-See [report.md](report.md) for per-video results and dataset notes.
+The plate detector trained for one epoch reached validation mAP50 0.944 on the
+plate image dataset. The Kaggle experiment produced two non-empty OCR strings
+across five HWID12 evaluation videos. Those strings were not manually
+verified. Tracking IDs can fragment after occlusion, and model counts have not
+been compared with manual ground truth. See [report.md](report.md) for results.
 
 ## Evaluation data preparation
 

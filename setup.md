@@ -1,101 +1,83 @@
 # Setup and reproduction
 
-These commands install and run the vehicle detection and tracking stage. The
-number-plate stage will be added without changing the public command.
-
-## Target environment
+## Requirements
 
 - Python 3.10 or newer
-- NVIDIA T4 GPU when available
-- No API keys
-- No mounted Google Drive
-- Internet access during dependency and public-weight installation
+- NVIDIA GPU recommended (the assessment uses a free Colab T4)
+- Internet access to install Python packages and download the public YOLO26n
+  vehicle weights
+- The fine-tuned plate detector file `license_plate_detector.pt`
+
+Place the trained plate weights at `models/license_plate_detector.pt`, or pass
+their actual path with `--plate-model`. The trained file is distributed in the
+Kaggle `vipplav_submission_artifacts.zip`; add it to a GitHub Release or make
+it otherwise downloadable before asking the assessor to run the full pipeline.
+The command below assumes the file is available at the stated local path.
 
 ## Fresh Google Colab
 
-Enable a T4 GPU under **Runtime → Change runtime type**, then run:
+1. Select a T4 GPU in **Runtime → Change runtime type**.
+2. Upload a short traffic video to the Colab session, for example
+   `/content/input.mp4`.
+3. Clone and install the repository:
 
 ```bash
-git clone https://github.com/BSSMeghana/vipplav-traffic-vision
-cd vipplav-traffic-vision
-python -m pip install -e .
-python run_pipeline.py --input /content/input.mp4 --output /content/results.csv
+!git clone https://github.com/BSSMeghana/vipplav-traffic-vision.git
+%cd /content/vipplav-traffic-vision
+!python -m pip install -e .
 ```
 
-Replace the repository URL after the GitHub repository is created. Upload the
-input video to `/content/input.mp4`, or pass its actual path through `--input`.
-
-The required output from this example is `/content/results.csv`.
-
-## Kaggle
-
-Create a GPU notebook, add a licensed traffic-video dataset, and run:
+4. Make the plate weights available at
+   `/content/vipplav-traffic-vision/models/license_plate_detector.pt` (or use
+   the path where you uploaded them), then run:
 
 ```bash
-git clone https://github.com/BSSMeghana/vipplav-traffic-vision
-cd vipplav-traffic-vision
-python -m pip install -e .
-python run_pipeline.py \
-  --input /kaggle/input/YOUR_DATASET/video.mp4 \
-  --output /kaggle/working/results.csv
-```
-
-Kaggle input datasets are read-only. Write results beneath `/kaggle/working`.
-
-## Kaggle evaluation-video inspection
-
-The Highway Traffic Videos Dataset contains 254 legacy AVI clips. Inspect ten
-deterministically spaced candidates before choosing development and held-out
-evaluation clips:
-
-```bash
-python inspect_dataset.py \
-  --input /kaggle/input/datasets/aryashah2k/highway-traffic-videos-dataset/video \
-  --output /kaggle/working/video_inventory.csv \
-  --sample-count 10
-```
-
-The command checks the first, middle, and final frame of every selected clip and
-writes resolution, FPS, duration, and decode results to
-`/kaggle/working/video_inventory.csv`. It does not modify the read-only source
-videos.
-
-## Pipeline options
-
-```bash
-python run_pipeline.py \
-  --input INPUT_VIDEO \
-  --output results.csv \
-  --model yolo26n.pt \
-  --confidence 0.25 \
+!python run_pipeline.py \
+  --input /content/input.mp4 \
+  --output /content/results.csv \
+  --plate-model /content/vipplav-traffic-vision/models/license_plate_detector.pt \
   --device 0
 ```
 
-Omit `--device` to let Ultralytics choose the available GPU or CPU. The first
-run downloads `yolo26n.pt`; no API key is required.
+The output file is `/content/results.csv`. It contains exactly
+`vehicle_class`, `plate_text`, and `first_seen_seconds`; `plate_text` is empty
+when OCR did not produce a sufficiently confident read. Do not run the
+vehicle-only command without `--plate-model` when reproducing the complete
+pipeline.
 
-## Development and verification
+## Kaggle evaluation reproduction
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[dev]'
-pytest --cov=traffic_vision --cov-report=term-missing
-ruff check src tests run_pipeline.py
-```
+The Kaggle notebook used these fixed video splits:
 
-The unit suite mocks ML and video dependencies, so it does not download weights
-or require a GPU. A real-video Kaggle smoke test is still required before final
-submission.
+- Development: `negative_samples_1050.mp4`, `negative_samples_155.mp4`
+- Evaluation: `negative_samples_260.mp4`, `negative_samples_471.mp4`,
+  `negative_samples_523.mp4`, `negative_samples_788.mp4`,
+  `negative_samples_893.mp4`
 
-## Output contract
+Attach the HWID12 video dataset and the Vehicle Number Plate Dataset. The
+plate detector was trained for one epoch using the corrected dataset YAML;
+then the combined pipeline processed the two development and five evaluation
+videos. Kaggle output files and per-video CSVs are included in
+`vipplav_submission_artifacts.zip`.
 
-The file passed to `--output` is created with exactly these columns:
+## CLI options
 
 ```text
-vehicle_class,plate_text,first_seen_seconds
+--input PATH             input video (required)
+--output PATH            result CSV (default: results.csv)
+--model NAME_OR_PATH     vehicle detector (default: yolo26n.pt)
+--confidence FLOAT       vehicle confidence (default: 0.25)
+--device DEVICE          e.g. 0 or cpu (default: automatic)
+--plate-model PATH       fine-tuned plate detector; enables plate/OCR stage
+--plate-stride INTEGER   plate inference interval in frames (default: 3)
 ```
 
-At the current stage, `plate_text` is empty. The file still contains its header
-when no supported vehicles are tracked.
+Without `--plate-model`, the CLI runs vehicle tracking only and writes empty
+plate text, for backward compatibility.
 
+## Tests
+
+```bash
+python -m pip install -e '.[dev]'
+pytest -q
+```
