@@ -1,0 +1,8 @@
+split,filename,frames,vehicles,plates_read,runtime_seconds
+development,negative_samples_1050.mp4,228,93,2,20.06
+development,negative_samples_155.mp4,166,65,3,7.67
+evaluation,negative_samples_260.mp4,351,44,1,8.38
+evaluation,negative_samples_471.mp4,107,48,0,3.06
+evaluation,negative_samples_523.mp4,224,76,1,8.25
+evaluation,negative_samples_788.mp4,364,33,0,7.25
+evaluation,negative_samples_893.mp4,217,48,0,21.52

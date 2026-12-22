@@ -1,9 +1,12 @@
-# Evaluation data
+# Evaluation reproduction
 
-This directory will document the licensed evaluation video, annotation schema,
-and the command that reproduces all report metrics.
+Open [reproduce.ipynb](reproduce.ipynb) in Kaggle and follow [setup.md](../setup.md).
+It validates the committed model on the plate validation split and runs the
+original notebook implementation on the fixed seven-video split. The original
+aggregate video results and training metrics are recorded in the CSVs here.
 
-Readable plate images and other sensitive material must not be committed to the
-public repository unless their licence and privacy conditions explicitly allow
-it.
+The results measure predicted tracks and non-empty OCR coverage. There are no
+manual vehicle counts or reference plate transcriptions. The notebook has no
+embedded photos, footage or plate text outputs. See the report for licensing
+and measurement limitations.
 

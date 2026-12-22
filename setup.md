@@ -6,13 +6,12 @@
 - NVIDIA GPU recommended (the assessment uses a free Colab T4)
 - Internet access to install Python packages and download the public YOLO26n
   vehicle weights
-- The fine-tuned plate detector file `license_plate_detector.pt`
+- Internet access for EasyOCR's pretrained recognition models
 
-Place the trained plate weights at `models/license_plate_detector.pt`, or pass
-their actual path with `--plate-model`. The trained file is distributed in the
-Kaggle `vipplav_submission_artifacts.zip`; add it to a GitHub Release or make
-it otherwise downloadable before asking the assessor to run the full pipeline.
-The command below assumes the file is available at the stated local path.
+The trained plate weights are committed at `models/license_plate_detector.pt`.
+Cloning the repository supplies them. No Google Drive mount or credentials are
+required. The first inference run automatically downloads the public vehicle
+and EasyOCR weights.
 
 ## Fresh Google Colab
 
@@ -27,15 +26,14 @@ The command below assumes the file is available at the stated local path.
 !python -m pip install -e .
 ```
 
-4. Make the plate weights available at
-   `/content/vipplav-traffic-vision/models/license_plate_detector.pt` (or use
-   the path where you uploaded them), then run:
+4. Run the combined pipeline with the bundled plate weights. Replace the input
+   path if the uploaded video has a different name.
 
 ```bash
 !python run_pipeline.py \
   --input /content/input.mp4 \
   --output /content/results.csv \
-  --plate-model /content/vipplav-traffic-vision/models/license_plate_detector.pt \
+  --plate-model models/license_plate_detector.pt \
   --device 0
 ```
 
@@ -54,11 +52,13 @@ The Kaggle notebook used these fixed video splits:
   `negative_samples_523.mp4`, `negative_samples_788.mp4`,
   `negative_samples_893.mp4`
 
-Attach the HWID12 video dataset and the Vehicle Number Plate Dataset. The
-plate detector was trained for one epoch using the corrected dataset YAML;
-then the combined pipeline processed the two development and five evaluation
-videos. Kaggle output files and per-video CSVs are included in
-`vipplav_submission_artifacts.zip`.
+Attach the HWID12 video dataset and the Vehicle Number Plate Dataset, enable
+a GPU and open [evaluation/reproduce.ipynb](evaluation/reproduce.ipynb) in
+Kaggle. Run the cells in order with internet enabled. The notebook uses the
+bundled checkpoint to validate plate detection, then reruns the original video
+experiment on the fixed split. It writes per-video CSVs and a summary beneath
+`/kaggle/working/reproduction_results`. The original aggregate outputs are in
+`evaluation/recorded_video_results.csv` and `evaluation/plate_training_metrics.csv`.
 
 ## CLI options
 

@@ -25,7 +25,7 @@ The CLI detector processes only COCO IDs 2, 3, 5, and 7, corresponding to the
 four vehicle classes. Pass `--plate-model` to enable plate detection,
 association, EasyOCR, and track-level OCR consensus. Without it, the backward
 compatible vehicle-only mode leaves `plate_text` empty. The trained plate
-weights are a separate artifact; see [setup.md](setup.md).
+weights are included in `models/license_plate_detector.pt`. See [setup.md](setup.md).
 
 ## Run
 
@@ -53,7 +53,8 @@ and testing commands are in [setup.md](setup.md).
 
 ```text
 .
-├── evaluation/          Evaluation labels and documentation
+├── evaluation/          Reproduction notebook and recorded metrics
+├── models/              Fine-tuned plate detector weights
 ├── notebooks/           Kaggle development notebooks
 ├── src/traffic_vision/  Reusable pipeline package
 ├── tests/               Unit and integration tests
@@ -73,8 +74,9 @@ been compared with manual ground truth. See [report.md](report.md) for results.
 
 ## Evaluation data preparation
 
-`inspect_dataset.py` discovers legacy AVI files, selects deterministic candidates
-across the full collection, verifies frame decoding, and writes a metadata CSV.
-This keeps evaluation-video selection reviewable without committing source
-videos to GitHub.
+The original low-resolution AVI inspection is available through
+`inspect_dataset.py`. For the final HWID12 experiment, see
+[evaluation/reproduce.ipynb](evaluation/reproduce.ipynb) for the fixed split,
+configuration and reproduction steps. The source videos and plate images are
+not distributed in the repository.
 

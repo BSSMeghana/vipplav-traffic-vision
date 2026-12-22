@@ -1,57 +1,58 @@
 # Traffic Vision Assessment Report
 
-## Summary
+## 1. Summary
 
-The project contains a vehicle detection and tracking CLI with an optional
-number-plate detection and OCR mode. Kaggle results demonstrate the combined
-pipeline on two development and five held-out videos.
+YOLO26n, ByteTrack, a fine-tuned plate detector and EasyOCR produce one CSV row per track.
+Five held-out videos yielded 249 vehicle tracks and two non-empty, unverified plate strings (0.8% coverage).
+Plate detection on the image validation split reached 0.944 mAP50.
+The full repository CLI completed a Kaggle development run with 93 tracks and two non-empty plate strings.
 
-The pipeline uses YOLO26n for vehicle detection, ByteTrack for track IDs, a
-fine-tuned YOLO26n model for plate detection, and EasyOCR for attempted plate
-text recognition. It writes one CSV row per tracker ID with
-`vehicle_class`, `plate_text`, and `first_seen_seconds`.
+## 2. Data
 
-## Data
+| Source and licence | Preparation and use |
+|---|---|
+| [HWID12, Landry Kezebou (Kaggle)](https://www.kaggle.com/datasets/landrykezebou/hwid12-highway-incidents-detection-dataset). Listing says © original authors; explicit reuse permission has not been verified. | Sampled 20 of 1,112 normal-traffic videos, selected seven 720p/1080p clips (6–12 seconds) by visibility, then fixed a two-video development and five-video evaluation split. |
+| [Vehicle Number Plate Dataset (Kaggle)](https://www.kaggle.com/datasets/kandatiharshavardhan/vechicle-number-plate-dataset), [Augmented Startups, Roboflow version 2](https://universe.roboflow.com/augmented-startups/vehicle-registration-plates-trudk/dataset/2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as identified by its YAML. | Preserved 18,528 train, 1,765 validation and 882 test images. Corrected YAML paths, verified image/label pairs and annotation format (21,941 boxes, 18 empty labels, zero format errors). Fine-tuned on training images and measured detection on validation images. |
+| [Highway Traffic Videos Dataset, Arya Shah (Kaggle)](https://www.kaggle.com/datasets/aryashah2k/highway-traffic-videos-dataset), CC0 as displayed by Kaggle. | Inspected 10 of 254 legacy AVI clips and ran a preliminary experiment on two. Rejected for final evaluation because 320×240 resolution and distant or occluded vehicles prevented reliable manual annotation. |
+| [License Plate Recognition for Red-Light Violation (Kaggle)](https://www.kaggle.com/datasets/farzadnekouei/license-plate-recognition-for-red-light-violation), licence unverified. | Previewed as a candidate and excluded from training and final evaluation because its two versions show the same underlying scene. |
 
-| Dataset | Use | Notes |
-|---|---|---|
-| HWID12 negative samples | Development and held-out video evaluation | Seven selected videos: two development and five evaluation; selected clips are 720p or 1080p and approximately 6–12 seconds long. |
-| Vehicle Number Plate Dataset (Roboflow) | Plate detector training and validation | 18,528 train, 1,765 validation, and 882 test images; 21,941 labelled boxes and 18 empty-label background images. Dataset metadata identifies CC BY 4.0. |
-| Highway Traffic Videos Dataset | Rejected initial candidate | Sampled videos were 320×240 with distant or occluded vehicles, so this dataset was not used for the final video evaluation. |
+Dataset footage and plate images are omitted from this repository. The plate
+training dataset supplies bounding boxes but no text transcriptions. HWID12 is
+publicly accessible through Kaggle, but its copyright notice does not establish
+a permissive licence. That remains an unresolved data-use limitation.
 
-The source videos and dataset images are not included in this repository.
-Attribute the plate dataset to the original Roboflow project linked from its
-`data.yaml`. The HWID12 dataset page lists its files as © original authors;
-this project does not redistribute those videos.
+## 3. Approach
 
-## Approach
+- Pretrained YOLO26n detects COCO car, motorcycle, bus and truck classes at a
+  confidence threshold of 0.25. A small pretrained detector avoids training
+  vehicle classes from scratch within the compute budget.
+- ByteTrack associates detections across frames. A track yields one row, its
+  class is aggregated across observations, and its first detected frame divided
+  by video FPS supplies `first_seen_seconds`.
+- A separate YOLO26n checkpoint fine-tuned for one epoch detects plate boxes at
+  confidence 0.40, every third frame. Plates with at least 80% containment in a
+  vehicle box can be associated with that track.
+- EasyOCR reads enlarged plate crops. Results are normalized to uppercase
+  alphanumeric strings of 5–8 characters, with confidence at least 0.30.
+  Repeated readings or a single reading of at least 0.40 determine the final
+  selection. Insufficient evidence yields empty text.
+- The repository CLI supports the combined pipeline using the bundled trained
+  weights. The original Kaggle implementation is preserved in the reproduction
+  notebook, since the CLI adaptation differs slightly in class voting and
+  plate association.
 
-1. Detect COCO vehicle classes (car, motorcycle, bus, truck) with YOLO26n.
-2. Track detections with ByteTrack and aggregate observations by track ID.
-3. Detect plate boxes with a YOLO26n model fine-tuned for one epoch on the
-   plate dataset.
-4. Associate plate boxes with containing vehicle boxes.
-5. Run EasyOCR on plate crops sampled every three frames and retain a
-   confidence-weighted consensus when evidence passes basic length/confidence
-   filters.
-6. Write the requested three-column CSV.
+## 4. Results
 
-## Results
+| What you measured | Result | How many items | On which data |
+|---|---:|---:|---|
+| Plate detector precision | 0.965 | 1,765 images, 1,840 boxes | Plate validation split, best checkpoint |
+| Plate detector recall | 0.912 | 1,765 images, 1,840 boxes | Plate validation split |
+| Plate detector mAP50 | 0.944 | 1,765 images, 1,840 boxes | Plate validation split |
+| Plate detector mAP50–95 | 0.583 | 1,765 images, 1,840 boxes | Plate validation split |
+| Predicted vehicle tracks | 249 | 5 clips, 1,263 frames | HWID12 evaluation split |
+| Non-empty OCR coverage | 2/249 (0.8%) | 249 predicted tracks | HWID12 evaluation split |
 
-### Plate detector validation
-
-| Metric | Result | Split |
-|---|---:|---|
-| Precision | 0.965 | Plate dataset validation |
-| Recall | 0.912 | Plate dataset validation |
-| mAP50 | 0.944 | Plate dataset validation |
-| mAP50–95 | 0.583 | Plate dataset validation |
-
-These measure plate bounding-box detection, not OCR character accuracy or
-vehicle tracking accuracy. Training ran for one epoch as a time-limited smoke
-baseline.
-
-### HWID12 video runs
+### Video runs on Kaggle T4
 
 | Split | Video | Frames | Vehicle tracks | Non-empty plate strings | Runtime (s) |
 |---|---|---:|---:|---:|---:|
@@ -63,45 +64,48 @@ baseline.
 | Evaluation | negative_samples_788.mp4 | 364 | 33 | 0 | 7.25 |
 | Evaluation | negative_samples_893.mp4 | 217 | 48 | 0 | 21.52 |
 
-The five evaluation clips yielded 249 tracker IDs and two non-empty OCR strings.
-The OCR strings were not manually verified and must be treated as uncertain
-attempts, not ground-truth plate reads. Vehicle counts are tracker outputs and
-were not compared with manual ground truth.
+Detector metrics measure bounding-box accuracy on the plate image dataset.
+Vehicle tracks and OCR coverage are model outputs without manual ground truth.
+Neither counting accuracy nor exact plate transcription accuracy was measured.
 
-## Limitations
+After integrating the combined pipeline into the CLI, a Kaggle run on
+`negative_samples_1050.mp4` completed all 228 frames with 75 car, 1 motorcycle,
+0 bus and 17 truck tracks, two non-empty plate strings and all three required
+CSV columns. The existing test suite passed all 81 tests on Kaggle earlier in
+development and again locally after preparing the submission.
 
-- OCR coverage is low: two non-empty strings across five evaluation clips.
-- OCR output can contain incorrect characters; no character-level accuracy
-  claim is made.
-- Plate and vehicle detector false positives or missed detections remain.
-- COCO classes can confuse vans, buses, and trucks.
-- ByteTrack can fragment identities, especially in dense traffic or occlusion;
-  track counts are not manually validated counts.
-- The plate detector was trained for one epoch only to fit the assessment
-  deadline.
-- The combined CLI path has been added after Kaggle experimentation and still
-  needs a fresh Colab run with the trained weights to confirm packaging.
+## 5. Where it fails
 
-## Reproduction
+- A container truck was labelled as a bus in a development tracking preview.
+  Similar silhouettes and COCO class boundaries can cause this error.
+- The plate detector sometimes enclosed an entire vehicle rear, a van's printed
+  panel or a bicycle rack. Small highway plates and the different training
+  camera angles cause missed and inaccurate detections.
+- Tesseract returned mostly blank or very short fragments. EasyOCR improved
+  coverage but produced substitutions and other incorrect characters on blurred
+  crops. Three of the five evaluation clips produced no non-empty plate text.
+- Dense traffic, occlusion and tracker ID changes can split one physical vehicle
+  into multiple tracks. A fixed-camera scene can contain many vehicles at time
+  zero. The resulting counts are estimates of distinct tracker IDs.
 
-Run the Kaggle notebook with the HWID12 and plate datasets attached, using the
-fixed `hwid12_video_split.csv`. The notebook outputs include per-video result
-CSVs, evaluation summary, and the trained plate detector weights. Download the
-generated `vipplav_submission_artifacts.zip` from Kaggle outputs.
+## 6. What you cut or did not finish, and why
 
-The CLI runs vehicle tracking and can enable plate detection/OCR when supplied
-with the fine-tuned detector weights:
+To fit the assessment deadline, I limited plate fine-tuning to one epoch and
+the final video sample to five clips. I did not complete manual vehicle counts,
+plate transcriptions, character-level OCR accuracy, duplicate-track correction,
+longer training, or a full plate-image test-split evaluation. A full fresh Colab
+run remains unverified; the combined CLI was successfully exercised in Kaggle.
+HWID12's explicit reuse permission also remains unresolved.
 
-```bash
-python -m pip install -e .
-pytest -q
-python run_pipeline.py \
-  --input INPUT_VIDEO \
-  --output results.csv \
-  --plate-model PATH_TO_LICENSE_PLATE_DETECTOR
-```
+## 7. How to reproduce your results
 
-The `--output` path receives the required three-column CSV. The Kaggle trained
-weights must be available separately as described in [setup.md](setup.md). A
-fresh Colab run is still needed to confirm the complete CLI in the assessor's
-environment.
+Follow [setup.md](setup.md) for the fresh-Colab pipeline command, with the
+committed plate checkpoint and the supplied input video. The command writes
+`/content/results.csv` with `vehicle_class`, `plate_text` and
+`first_seen_seconds`. No Drive mount or API key is needed.
+
+Use [evaluation/reproduce.ipynb](evaluation/reproduce.ipynb) to rerun validation
+and the original fixed video experiment on Kaggle. Compare to the recorded
+aggregate CSVs in `evaluation/`. The original ZIP also contains individual
+evaluation result files; the public repository contains only aggregate metrics
+and no video or plate images.
