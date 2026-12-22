@@ -17,7 +17,7 @@ Enable a T4 GPU under **Runtime → Change runtime type**, then run:
 
 ```bash
 git clone https://github.com/BSSMeghana/vipplav-traffic-vision
-cd YOUR_REPOSITORY
+cd vipplav-traffic-vision
 python -m pip install -e .
 python run_pipeline.py --input /content/input.mp4 --output /content/results.csv
 ```
@@ -32,8 +32,8 @@ The required output from this example is `/content/results.csv`.
 Create a GPU notebook, add a licensed traffic-video dataset, and run:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-cd YOUR_REPOSITORY
+git clone https://github.com/BSSMeghana/vipplav-traffic-vision
+cd vipplav-traffic-vision
 python -m pip install -e .
 python run_pipeline.py \
   --input /kaggle/input/YOUR_DATASET/video.mp4 \
@@ -41,6 +41,24 @@ python run_pipeline.py \
 ```
 
 Kaggle input datasets are read-only. Write results beneath `/kaggle/working`.
+
+## Kaggle evaluation-video inspection
+
+The Highway Traffic Videos Dataset contains 254 legacy AVI clips. Inspect ten
+deterministically spaced candidates before choosing development and held-out
+evaluation clips:
+
+```bash
+python inspect_dataset.py \
+  --input /kaggle/input/datasets/aryashah2k/highway-traffic-videos-dataset/video \
+  --output /kaggle/working/video_inventory.csv \
+  --sample-count 10
+```
+
+The command checks the first, middle, and final frame of every selected clip and
+writes resolution, FPS, duration, and decode results to
+`/kaggle/working/video_inventory.csv`. It does not modify the read-only source
+videos.
 
 ## Pipeline options
 

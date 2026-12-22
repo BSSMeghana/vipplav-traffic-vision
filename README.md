@@ -50,6 +50,7 @@ and testing commands are in [setup.md](setup.md).
 ├── src/traffic_vision/  Reusable pipeline package
 ├── tests/               Unit and integration tests
 ├── PROJECT_SCOPE.md     Locked assumptions and non-goals
+├── inspect_dataset.py   Reproducible video quality inspection
 ├── run_pipeline.py      Command-line entry point
 └── setup.md             Reproduction instructions
 ```
@@ -59,4 +60,11 @@ and testing commands are in [setup.md](setup.md).
 `plate_text` is intentionally empty until the plate-detection and OCR stage is
 implemented. Tracking IDs can also fragment after long occlusions, causing one
 physical vehicle to appear more than once.
+
+## Evaluation data preparation
+
+`inspect_dataset.py` discovers legacy AVI files, selects deterministic candidates
+across the full collection, verifies frame decoding, and writes a metadata CSV.
+This keeps evaluation-video selection reviewable without committing source
+videos to GitHub.
 
